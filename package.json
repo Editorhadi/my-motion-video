@@ -1,0 +1,13 @@
+{
+  "name": "my-motion-video",
+  "version": "1.0.0",
+  "scripts": {
+    "render": "remotion render MyComp out/video.mp4"
+  },
+  "dependencies": {
+    "remotion": "^4.0.0",
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0"
+  }
+}
