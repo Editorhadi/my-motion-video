@@ -10,7 +10,7 @@ jobs:
         with:
           node-version: 20
       - run: npm i
-      - run: npx remotion render MyComp out/video.mp4
+      - run: npx remotion render src/index.ts MyComp out/video.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: out.mp4
