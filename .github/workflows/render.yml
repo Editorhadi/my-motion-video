@@ -5,6 +5,8 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,3 +18,9 @@ jobs:
         with:
           name: out.mp4
           path: out/video.mp4
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: render-${{ github.run_number }}
+          name: Render ${{ github.run_number }}
+          files: out/video.mp4
