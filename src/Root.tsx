@@ -6,7 +6,7 @@ export const RemotionRoot = () => {
     <Composition
       id="MyComp"
       component={MyComp}
-      durationInFrames={90}
+      durationInFrames={1350}
       fps={30}
       width={1080}
       height={1920}
