@@ -6,7 +6,6 @@ import {
   useVideoConfig,
   Sequence,
   Easing,
-  Audio,
 } from "remotion";
 
 const bgDark = "#0a0620";
@@ -16,10 +15,6 @@ const lightPurple = "#c4b5fd";
 const white = "#f8fafc";
 const cyan = "#22d3ee";
 const fontFamily = "Vazirmatn, sans-serif";
-
-const whooshUrl = "https://sfxmint.com/dl/short-video-whoosh-01.mp3";
-const dingUrl = "https://sfxmint.com/dl/short-video-ding-01.mp3";
-const riserUrl = "https://sfxmint.com/dl/transition-riser-01.mp3";
 
 /* ========== آیکون‌های SVG حرفه‌ای ========== */
 const BrainIcon = ({ size = 180, color = purple }: { size?: number; color?: string }) => (
@@ -92,29 +87,6 @@ export const MyComp = () => {
     <AbsoluteFill style={{ backgroundColor: bgDark, direction: "rtl", fontFamily }}>
       <AbsoluteFill style={{ background: `radial-gradient(circle at 30% 20%, ${bgPurple} 0%, ${bgDark} 70%)` }} />
       <Particles />
-
-      {/* صداها */}
-      <Sequence from={10} durationInFrames={30}>
-        <Audio src={dingUrl} volume={0.4} />
-      </Sequence>
-      <Sequence from={150} durationInFrames={30}>
-        <Audio src={whooshUrl} volume={0.3} />
-      </Sequence>
-      <Sequence from={300} durationInFrames={30}>
-        <Audio src={whooshUrl} volume={0.3} />
-      </Sequence>
-      <Sequence from={450} durationInFrames={30}>
-        <Audio src={riserUrl} volume={0.3} />
-      </Sequence>
-      <Sequence from={600} durationInFrames={30}>
-        <Audio src={whooshUrl} volume={0.3} />
-      </Sequence>
-      <Sequence from={780} durationInFrames={30}>
-        <Audio src={riserUrl} volume={0.3} />
-      </Sequence>
-      <Sequence from={930} durationInFrames={30}>
-        <Audio src={dingUrl} volume={0.4} />
-      </Sequence>
 
       {/* صحنه‌ها */}
       <Sequence from={0} durationInFrames={150}><Scene1 /></Sequence>
