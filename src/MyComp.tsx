@@ -8,7 +8,6 @@ import {
   Easing,
 } from "remotion";
 
-// 🎨 رنگ‌های ثابت
 const purple = "#9333ea";
 const cyan = "#0891b2";
 const pink = "#ec4899";
@@ -34,15 +33,6 @@ const ArrowIcon = ({ size = 100, color = pink, rotation = 0 }: { size?: number; 
   </svg>
 );
 
-const GrowthIcon = ({ size = 160, color = cyan }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)` }}>
-    <rect x="15" y="65" width="15" height="25" rx="3" fill={color} opacity="0.6" />
-    <rect x="35" y="50" width="15" height="40" rx="3" fill={color} opacity="0.75" />
-    <rect x="55" y="35" width="15" height="55" rx="3" fill={color} opacity="0.9" />
-    <rect x="75" y="20" width="15" height="70" rx="3" fill={color} />
-  </svg>
-);
-
 const BrainIcon = ({ size = 160, color = purple }: { size?: number; color?: string }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)` }}>
     <path d="M50 15 C35 15 25 25 25 38 C25 45 28 50 32 53 C28 58 26 63 27 68 C28 75 34 80 42 82 C46 83 50 83 50 83" stroke={color} strokeWidth="3" strokeLinecap="round" />
@@ -64,167 +54,117 @@ const TrophyIcon = ({ size = 180, color = orange, rotation = 0 }: { size?: numbe
   </svg>
 );
 
-/* ========== کامپوننت اصلی ========== */
+/* ========== کامپوننت اصلی — حرکت دوربین ========== */
 export const MyComp = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
 
-  // ===== پس‌زمینه متغیر نرم =====
-  // صحنه ۱ (۰-۱۵۰): کرم روشن
-  // صحنه ۲ (۱۵۰-۳۰۰): آبی روشن
-  // صحنه ۳ (۳۰۰-۴۵۰): بنفش روشن
-  // صحنه ۴ (۴۵۰-۶۰۰): نارنجی روشن
-
-  const bgColor = interpolateColors(
+  // ===== حرکت دوربین: از صحنه ۱ به ۲ به ۳ به ۴ =====
+  // هر صحنه ۱۹۲۰ پیکسل عرض داره، کل بوم ۴×۱۹۲۰ = ۷۶۸۰ پیکسل
+  // دوربین از ۰ به -۱۹۲۰ به -۳۸۴۰ به -۵۷۶۰ حرکت می‌کنه
+  const cameraX = interpolate(
     frame,
-    [0, 120, 150, 270, 300, 420, 450, 600],
-    [
-      "#fef3c7",  // کرم
-      "#fef3c7",  // کرم (تا آخر صحنه ۱)
-      "#dbeafe",  // آبی روشن (شروع صحنه ۲)
-      "#dbeafe",  // آبی روشن (تا آخر صحنه ۲)
-      "#ede9fe",  // بنفش روشن (شروع صحنه ۳)
-      "#ede9fe",  // بنفش روشن (تا آخر صحنه ۳)
-      "#ffedd5",  // نارنجی روشن (شروع صحنه ۴)
-      "#ffedd5",  // نارنجی روشن (تا آخر)
-    ]
+    [0, 150, 180, 300, 330, 450, 480, 600],
+    [0, 0, -1920, -1920, -3840, -3840, -5760, -5760],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) }
   );
 
-  // ===== انیمیشن‌ها =====
-  const targetScale = spring({ frame, fps, config: { damping: 10, stiffness: 200 } });
-  const targetOpacity = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: "clamp" });
-  const targetPulse = 1 + 0.05 * Math.sin(frame * 0.2);
+  // ===== پس‌زمینه متغیر نرم =====
+  const bgColor = interpolateColors(
+    frame,
+    [0, 150, 180, 300, 330, 450, 480, 600],
+    ["#fef3c7", "#fef3c7", "#dbeafe", "#dbeafe", "#ede9fe", "#ede9fe", "#ffedd5", "#ffedd5"]
+  );
 
-  const arrowProgress = interpolate(frame, [30, 90], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.cubic) });
-  const arrowX = interpolate(arrowProgress, [0, 1], [0, 780]);
+  // ===== انیمیشن‌های هر صحنه (بر اساس فریم مطلق) =====
+  // صحنه ۱: ۰-۱۵۰
+  const targetScale = spring({ frame, fps: 30, config: { damping: 10, stiffness: 200 } });
+  const arrowX = interpolate(frame, [30, 90], [0, 700], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.cubic) });
   const arrowOpacity = interpolate(frame, [25, 35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const arrowRotate = interpolate(arrowProgress, [0, 1], [0, -10]);
-  const arrowFadeOut = interpolate(frame, [90, 100], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const arrowFadeOut = interpolate(frame, [100, 120], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  const burstFrame = Math.max(0, frame - 90);
-  const burstActive = frame >= 90 && frame < 150;
-  const burstOpacity = interpolate(frame, [90, 95, 140, 150], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // صحنه ۲: ۱۵۰-۳۰۰ (نمودار)
+  const bar1 = interpolate(frame, [160, 180], [0, 150], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const bar2 = interpolate(frame, [180, 200], [0, 280], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const bar3 = interpolate(frame, [200, 220], [0, 420], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const bar4 = interpolate(frame, [220, 240], [0, 560], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
 
-  const growthScale = spring({ frame: frame - 110, fps, config: { damping: 10, stiffness: 200 } });
-  const growthOpacity = interpolate(frame, [110, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const bars = [
-    { label: "Day 1", width: 120, delay: 120, color: purple },
-    { label: "Month 1", width: 240, delay: 140, color: cyan },
-    { label: "Month 6", width: 380, delay: 160, color: pink },
-    { label: "Year 1", width: 520, delay: 180, color: orange },
-  ];
+  // صحنه ۳: ۳۰۰-۴۵۰ (مغز + خط)
+  const lineProgress = interpolate(frame, [320, 360], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const brainScale = spring({ frame: frame - 360, fps: 30, config: { damping: 10, stiffness: 200 } });
 
-  const lineProgress = interpolate(frame, [240, 260], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const brainScale = spring({ frame: frame - 260, fps, config: { damping: 10, stiffness: 200 } });
-  const brainOpacity = interpolate(frame, [260, 270], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
-  const trophyScale = spring({ frame: frame - 300, fps, config: { damping: 10, stiffness: 180 } });
-  const trophyOpacity = interpolate(frame, [300, 310], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const trophyRotate = Math.sin(frame * 0.15) * 12;
-
-  const text1Opacity = interpolate(frame, [10, 20, 80, 90], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const text2Opacity = interpolate(frame, [110, 120, 230, 240], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const text3Opacity = interpolate(frame, [300, 310, 480, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // صحنه ۴: ۴۵۰-۶۰۰ (جام)
+  const trophyScale = spring({ frame: frame - 480, fps: 30, config: { damping: 10, stiffness: 180 } });
+  const trophyRotate = Math.sin(frame * 0.15) * 10;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: bgColor, direction: "ltr", fontFamily }}>
-      {/* گرادیانت ملایم روی پس‌زمینه */}
+    <AbsoluteFill style={{ backgroundColor: bgColor, direction: "ltr", fontFamily, overflow: "hidden" }}>
+      {/* گرادیانت ملایم */}
       <AbsoluteFill style={{ background: `radial-gradient(circle at 30% 20%, transparent 0%, ${bgColor} 70%)`, opacity: 0.5 }} />
 
-      {/* ===== ۱. هدف ===== */}
-      <div style={{ position: "absolute", left: 700, top: 400, transform: `scale(${targetScale * targetPulse})`, opacity: targetOpacity }}>
-        <TargetIcon size={260} color={purple} rotation={frame * 0.5} />
-      </div>
+      {/* ===== بوم بزرگ که دوربین روش حرکت می‌کنه ===== */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: 7680, height: 1080, transform: `translateX(${cameraX}px)` }}>
 
-      {/* ===== ۲. فلش ===== */}
-      {arrowOpacity > 0 && arrowFadeOut > 0 && (
-        <div style={{ position: "absolute", left: 200 + arrowX, top: 480, opacity: arrowOpacity * arrowFadeOut, transform: `rotate(${arrowRotate}deg)` }}>
-          <ArrowIcon size={100} color={pink} />
-        </div>
-      )}
-
-      {/* ===== ۳. انفجار ذرات ===== */}
-      {burstActive && (
-        <>
-          {Array.from({ length: 24 }).map((_, i) => {
-            const angle = (i / 24) * Math.PI * 2;
-            const speed = 4 + (i % 4) * 3;
-            const distance = burstFrame * speed;
-            const px = 830 + Math.cos(angle) * distance;
-            const py = 530 + Math.sin(angle) * distance;
-            const size = 4 + (i % 3) * 3;
-            const color = i % 4 === 0 ? purple : i % 4 === 1 ? cyan : i % 4 === 2 ? pink : orange;
-            return (
-              <div key={i} style={{ position: "absolute", left: px, top: py, width: size, height: size, borderRadius: "50%", backgroundColor: color, opacity: burstOpacity, boxShadow: `0 0 12px ${color}` }} />
-            );
-          })}
-        </>
-      )}
-
-      {/* ===== ۴. نمودار رشد ===== */}
-      {growthOpacity > 0 && (
-        <div style={{ position: "absolute", left: 400, top: 380, transform: `scale(${growthScale})`, opacity: growthOpacity }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 15, alignItems: "flex-start" }}>
-            {bars.map((bar, i) => {
-              const w = interpolate(frame, [bar.delay, bar.delay + 15], [0, bar.width], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-              const barOpacity = interpolate(frame, [bar.delay, bar.delay + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-              return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, opacity: barOpacity }}>
-                  <span style={{ color: textDark, fontSize: 24, width: 100 }}>{bar.label}</span>
-                  <div style={{ width: w, height: 24, backgroundColor: bar.color, borderRadius: 12, boxShadow: `0 4px 15px ${bar.color}60` }} />
-                </div>
-              );
-            })}
+        {/* ===== صحنه ۱: هدف + فلش (۰ تا ۱۹۲۰) ===== */}
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080 }}>
+          <div style={{ position: "absolute", left: 760, top: 380, transform: `scale(${targetScale})` }}>
+            <TargetIcon size={300} color={purple} rotation={frame * 0.5} />
+          </div>
+          <div style={{ position: "absolute", left: 150 + arrowX, top: 500, opacity: arrowOpacity * arrowFadeOut }}>
+            <ArrowIcon size={120} color={pink} />
+          </div>
+          <div style={{ position: "absolute", bottom: 100, left: 0, right: 0, textAlign: "center" }}>
+            <div style={{ fontSize: 64, fontWeight: "bold", color: textDark }}>Aim for the target</div>
           </div>
         </div>
-      )}
 
-      {/* ===== ۵. خط اتصال ===== */}
-      {lineProgress > 0 && (
-        <div style={{ position: "absolute", left: 950, top: 480, width: 400 * lineProgress, height: 4, background: `linear-gradient(to right, ${cyan}, ${purple})`, borderRadius: 2, boxShadow: `0 0 15px ${cyan}` }} />
-      )}
-
-      {/* ===== ۶. مغز ===== */}
-      {brainOpacity > 0 && (
-        <div style={{ position: "absolute", left: 1350, top: 400, transform: `scale(${brainScale})`, opacity: brainOpacity }}>
-          <BrainIcon size={220} color={purple} />
+        {/* ===== صحنه ۲: نمودار رشد (۱۹۲۰ تا ۳۸۴۰) ===== */}
+        <div style={{ position: "absolute", left: 1920, top: 0, width: 1920, height: 1080 }}>
+          <div style={{ position: "absolute", top: 180, left: 0, right: 0, textAlign: "center" }}>
+            <div style={{ fontSize: 72, fontWeight: "bold", color: textDark }}>Watch it grow</div>
+          </div>
+          <div style={{ position: "absolute", top: 350, left: 600, display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Day 1</span>
+              <div style={{ width: bar1, height: 30, backgroundColor: purple, borderRadius: 15, boxShadow: `0 4px 15px ${purple}60` }} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Month 1</span>
+              <div style={{ width: bar2, height: 30, backgroundColor: cyan, borderRadius: 15, boxShadow: `0 4px 15px ${cyan}60` }} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Month 6</span>
+              <div style={{ width: bar3, height: 30, backgroundColor: pink, borderRadius: 15, boxShadow: `0 4px 15px ${pink}60` }} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Year 1</span>
+              <div style={{ width: bar4, height: 30, backgroundColor: orange, borderRadius: 15, boxShadow: `0 4px 15px ${orange}60` }} />
+            </div>
+          </div>
         </div>
-      )}
 
-      {/* ===== ۷. جام ===== */}
-      {trophyOpacity > 0 && (
-        <div style={{ position: "absolute", left: 1500, top: 400, transform: `scale(${trophyScale}) rotate(${trophyRotate}deg)`, opacity: trophyOpacity }}>
-          <TrophyIcon size={220} color={orange} />
+        {/* ===== صحنه ۳: مغز + خط (۳۸۴۰ تا ۵۷۶۰) ===== */}
+        <div style={{ position: "absolute", left: 3840, top: 0, width: 1920, height: 1080 }}>
+          <div style={{ position: "absolute", left: 400, top: 530, width: 600 * lineProgress, height: 5, background: `linear-gradient(to right, ${cyan}, ${purple})`, borderRadius: 3, boxShadow: `0 0 20px ${cyan}` }} />
+          <div style={{ position: "absolute", left: 380, top: 520, width: 25, height: 25, borderRadius: "50%", backgroundColor: cyan, opacity: lineProgress > 0 ? 1 : 0, boxShadow: `0 0 20px ${cyan}` }} />
+          <div style={{ position: "absolute", left: 1000, top: 400, transform: `scale(${brainScale})` }}>
+            <BrainIcon size={240} color={purple} />
+          </div>
+          <div style={{ position: "absolute", bottom: 100, left: 0, right: 0, textAlign: "center" }}>
+            <div style={{ fontSize: 64, fontWeight: "bold", color: textDark }}>Train your mind</div>
+          </div>
         </div>
-      )}
 
-      {/* ===== متن‌ها ===== */}
-      <div style={{ position: "absolute", bottom: 80, left: 0, right: 0, textAlign: "center", opacity: text1Opacity }}>
-        <div style={{ fontSize: 48, fontWeight: "bold", color: textDark }}>Aim for the target</div>
+        {/* ===== صحنه ۴: جام (۵۷۶۰ تا ۷۶۸۰) ===== */}
+        <div style={{ position: "absolute", left: 5760, top: 0, width: 1920, height: 1080 }}>
+          <div style={{ position: "absolute", top: 350, left: 760, transform: `scale(${trophyScale}) rotate(${trophyRotate}deg)` }}>
+            <TrophyIcon size={300} color={orange} />
+          </div>
+          <div style={{ position: "absolute", bottom: 150, left: 0, right: 0, textAlign: "center" }}>
+            <div style={{ fontSize: 72, fontWeight: "bold", color: textDark }}>Your journey starts now</div>
+          </div>
+        </div>
+
       </div>
-
-      <div style={{ position: "absolute", bottom: 80, left: 0, right: 0, textAlign: "center", opacity: text2Opacity }}>
-        <div style={{ fontSize: 48, fontWeight: "bold", color: textDark }}>Watch it grow</div>
-      </div>
-
-      <div style={{ position: "absolute", bottom: 80, left: 0, right: 0, textAlign: "center", opacity: text3Opacity }}>
-        <div style={{ fontSize: 56, fontWeight: "bold", color: textDark }}>Your journey starts now</div>
-      </div>
-
-      {/* ===== ذرات پس‌زمینه ===== */}
-      {Array.from({ length: 20 }).map((_, i) => {
-        const seed = i * 137;
-        const x = (seed * 97) % 1920;
-        const baseY = (seed * 53) % 1080;
-        const speed = 0.2 + (i % 3) * 0.2;
-        const y = (baseY - frame * speed + 1080 * 2) % 1080;
-        const size = 3 + (i % 3) * 2;
-        const opacity = 0.15 + (i % 3) * 0.1;
-        const color = i % 4 === 0 ? purple : i % 4 === 1 ? cyan : i % 4 === 2 ? pink : orange;
-        return (
-          <div key={i} style={{ position: "absolute", left: x, top: y, width: size, height: size, borderRadius: "50%", backgroundColor: color, opacity, boxShadow: `0 0 10px ${color}` }} />
-        );
-      })}
     </AbsoluteFill>
   );
 };
