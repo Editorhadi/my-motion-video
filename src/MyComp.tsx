@@ -1,169 +1,188 @@
 import {
   AbsoluteFill,
   interpolate,
-  interpolateColors,
   spring,
   useCurrentFrame,
   useVideoConfig,
   Easing,
 } from "remotion";
 
-const purple = "#9333ea";
-const cyan = "#0891b2";
-const pink = "#ec4899";
-const orange = "#f97316";
-const textDark = "#1e293b";
-const fontFamily = "Vazirmatn, sans-serif";
+const bg = "#0d0d0d";
+const white = "#ffffff";
+const orange = "#ff5a36";
+const gray = "#666666";
+const lightGray = "#333333";
+const fontMono = "'Courier New', monospace";
+const fontSans = "Vazirmatn, sans-serif";
 
-/* ========== آیکون‌ها ========== */
-const TargetIcon = ({ size = 180, color = purple, rotation = 0 }: { size?: number; color?: string; rotation?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)`, transform: `rotate(${rotation}deg)` }}>
-    <circle cx="50" cy="50" r="38" stroke={color} strokeWidth="3" />
-    <circle cx="50" cy="50" r="24" stroke={color} strokeWidth="3" opacity="0.7" />
-    <circle cx="50" cy="50" r="10" stroke={color} strokeWidth="3" />
-    <circle cx="50" cy="50" r="4" fill={color} />
-  </svg>
-);
+/* ========== نمودار خطی متحرک ========== */
+const LineChart = ({ frame }: { frame: number }) => {
+  const points = [
+    { x: 80, y: 700, label: "" },
+    { x: 180, y: 690, label: "" },
+    { x: 280, y: 620, label: "" },
+    { x: 380, y: 650, label: "" },
+    { x: 480, y: 560, label: "" },
+    { x: 580, y: 480, label: "44.6" },
+    { x: 680, y: 500, label: "" },
+    { x: 780, y: 420, label: "" },
+    { x: 880, y: 380, label: "" },
+    { x: 980, y: 350, label: "" },
+    { x: 1080, y: 320, label: "" },
+    { x: 1180, y: 280, label: "" },
+    { x: 1280, y: 240, label: "" },
+    { x: 1380, y: 180, label: "" },
+    { x: 1480, y: 140, label: "" },
+    { x: 1580, y: 120, label: "" },
+  ];
 
-const ArrowIcon = ({ size = 100, color = pink, rotation = 0 }: { size?: number; color?: string; rotation?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)`, transform: `rotate(${rotation}deg)` }}>
-    <line x1="15" y1="50" x2="65" y2="50" stroke={color} strokeWidth="6" strokeLinecap="round" />
-    <polygon points="85,50 65,35 65,65" fill={color} />
-    <line x1="25" y1="36" x2="25" y2="64" stroke={color} strokeWidth="4" strokeLinecap="round" />
-  </svg>
-);
+  // پیشرفت خط از چپ به راست
+  const progress = interpolate(frame, [20, 220], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.cubic),
+  });
 
-const BrainIcon = ({ size = 160, color = purple }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)` }}>
-    <path d="M50 15 C35 15 25 25 25 38 C25 45 28 50 32 53 C28 58 26 63 27 68 C28 75 34 80 42 82 C46 83 50 83 50 83" stroke={color} strokeWidth="3" strokeLinecap="round" />
-    <path d="M50 15 C65 15 75 25 75 38 C75 45 72 50 68 53 C72 58 74 63 73 68 C72 75 66 80 58 82 C54 83 50 83 50 83" stroke={color} strokeWidth="3" strokeLinecap="round" />
-    <path d="M38 35 Q42 40 38 45" stroke={color} strokeWidth="2" fill="none" />
-    <path d="M62 35 Q58 40 62 45" stroke={color} strokeWidth="2" fill="none" />
-    <circle cx="50" cy="45" r="4" fill={color} />
-  </svg>
-);
+  const visiblePoints = points.filter((p) => {
+    const pointProgress = (p.x - 80) / (1580 - 80);
+    return pointProgress <= progress;
+  });
 
-const TrophyIcon = ({ size = 180, color = orange, rotation = 0 }: { size?: number; color?: string; rotation?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ filter: `drop-shadow(0 6px 20px ${color}80)`, transform: `rotate(${rotation}deg)` }}>
-    <path d="M30 20 H70 V45 C70 60 60 70 50 70 C40 70 30 60 30 45 Z" stroke={color} strokeWidth="3" fill="none" />
-    <path d="M30 25 H15 C15 40 22 50 30 50" stroke={color} strokeWidth="3" fill="none" />
-    <path d="M70 25 H85 C85 40 78 50 70 50" stroke={color} strokeWidth="3" fill="none" />
-    <line x1="50" y1="70" x2="50" y2="85" stroke={color} strokeWidth="3" strokeLinecap="round" />
-    <rect x="35" y="85" width="30" height="5" rx="2" fill={color} />
-    <path d="M50 28 L53 36 L62 36 L55 42 L58 50 L50 45 L42 50 L45 42 L38 36 L47 36 Z" fill={color} />
-  </svg>
-);
+  // ساخت path
+  const pathData = visiblePoints.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
 
-/* ========== کامپوننت اصلی — حرکت دوربین ========== */
-export const MyComp = () => {
-  const frame = useCurrentFrame();
-
-  // ===== حرکت دوربین: از صحنه ۱ به ۲ به ۳ به ۴ =====
-  // هر صحنه ۱۹۲۰ پیکسل عرض داره، کل بوم ۴×۱۹۲۰ = ۷۶۸۰ پیکسل
-  // دوربین از ۰ به -۱۹۲۰ به -۳۸۴۰ به -۵۷۶۰ حرکت می‌کنه
-  const cameraX = interpolate(
-    frame,
-    [0, 150, 180, 300, 330, 450, 480, 600],
-    [0, 0, -1920, -1920, -3840, -3840, -5760, -5760],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) }
-  );
-
-  // ===== پس‌زمینه متغیر نرم =====
-  const bgColor = interpolateColors(
-    frame,
-    [0, 150, 180, 300, 330, 450, 480, 600],
-    ["#fef3c7", "#fef3c7", "#dbeafe", "#dbeafe", "#ede9fe", "#ede9fe", "#ffedd5", "#ffedd5"]
-  );
-
-  // ===== انیمیشن‌های هر صحنه (بر اساس فریم مطلق) =====
-  // صحنه ۱: ۰-۱۵۰
-  const targetScale = spring({ frame, fps: 30, config: { damping: 10, stiffness: 200 } });
-  const arrowX = interpolate(frame, [30, 90], [0, 700], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.cubic) });
-  const arrowOpacity = interpolate(frame, [25, 35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const arrowFadeOut = interpolate(frame, [100, 120], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
-  // صحنه ۲: ۱۵۰-۳۰۰ (نمودار)
-  const bar1 = interpolate(frame, [160, 180], [0, 150], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const bar2 = interpolate(frame, [180, 200], [0, 280], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const bar3 = interpolate(frame, [200, 220], [0, 420], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const bar4 = interpolate(frame, [220, 240], [0, 560], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-
-  // صحنه ۳: ۳۰۰-۴۵۰ (مغز + خط)
-  const lineProgress = interpolate(frame, [320, 360], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const brainScale = spring({ frame: frame - 360, fps: 30, config: { damping: 10, stiffness: 200 } });
-
-  // صحنه ۴: ۴۵۰-۶۰۰ (جام)
-  const trophyScale = spring({ frame: frame - 480, fps: 30, config: { damping: 10, stiffness: 180 } });
-  const trophyRotate = Math.sin(frame * 0.15) * 10;
+  // نقطه‌ی انتهایی (نورانی)
+  const lastPoint = visiblePoints[visiblePoints.length - 1];
+  const dotPulse = 1 + 0.3 * Math.sin(frame * 0.3);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: bgColor, direction: "ltr", fontFamily, overflow: "hidden" }}>
-      {/* گرادیانت ملایم */}
-      <AbsoluteFill style={{ background: `radial-gradient(circle at 30% 20%, transparent 0%, ${bgColor} 70%)`, opacity: 0.5 }} />
+    <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0 }}>
+      {/* خطوط گرید افقی */}
+      {[200, 350, 500, 650, 800].map((y, i) => (
+        <line key={i} x1={80} y1={y} x2={1840} y2={y} stroke={lightGray} strokeWidth={1} opacity={0.4} />
+      ))}
 
-      {/* ===== بوم بزرگ که دوربین روش حرکت می‌کنه ===== */}
-      <div style={{ position: "absolute", left: 0, top: 0, width: 7680, height: 1080, transform: `translateX(${cameraX}px)` }}>
+      {/* خط نمودار */}
+      {visiblePoints.length > 1 && (
+        <path d={pathData} stroke={orange} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 10px ${orange})` }} />
+      )}
 
-        {/* ===== صحنه ۱: هدف + فلش (۰ تا ۱۹۲۰) ===== */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080 }}>
-          <div style={{ position: "absolute", left: 760, top: 380, transform: `scale(${targetScale})` }}>
-            <TargetIcon size={300} color={purple} rotation={frame * 0.5} />
-          </div>
-          <div style={{ position: "absolute", left: 150 + arrowX, top: 500, opacity: arrowOpacity * arrowFadeOut }}>
-            <ArrowIcon size={120} color={pink} />
-          </div>
-          <div style={{ position: "absolute", bottom: 100, left: 0, right: 0, textAlign: "center" }}>
-            <div style={{ fontSize: 64, fontWeight: "bold", color: textDark }}>Aim for the target</div>
-          </div>
+      {/* نقطه‌های روی خط */}
+      {visiblePoints.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r={i === visiblePoints.length - 1 ? 8 : 5} fill={i === visiblePoints.length - 1 ? orange : white} />
+      ))}
+
+      {/* نقطه‌ی نورانی انتهایی */}
+      {lastPoint && (
+        <>
+          <circle cx={lastPoint.x} cy={lastPoint.y} r={20 * dotPulse} fill={orange} opacity={0.3} />
+          <circle cx={lastPoint.x} cy={lastPoint.y} r={10} fill={orange} />
+        </>
+      )}
+
+      {/* برچسب 44.6 */}
+      {progress > 0.4 && (
+        <text x={580} y={460} fill={white} fontSize={24} fontFamily={fontMono} opacity={interpolate(progress, [0.4, 0.5], [0, 1], { extrapolateRight: "clamp" })}>
+          44.6
+        </text>
+      )}
+    </svg>
+  );
+};
+
+/* ========== کامپوننت اصلی ========== */
+export const MyComp = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  // ===== انیمیشن‌ها =====
+  // عدد اصلی (Hook Score)
+  const scoreValue = Math.floor(interpolate(frame, [20, 120], [0, 85], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }));
+  const scoreOpacity = interpolate(frame, [10, 30], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  // عنوان بالا
+  const titleOpacity = interpolate(frame, [0, 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  // برچسب STRONG
+  const strongOpacity = interpolate(frame, [120, 140], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  // آیکون‌های سمت چپ
+  const iconsOpacity = interpolate(frame, [80, 110], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  // متن پایین
+  const bottomTextOpacity = interpolate(frame, [180, 210], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: bg, direction: "ltr" }}>
+      {/* ===== هدر: ترمینال ===== */}
+      <div style={{ position: "absolute", top: 40, left: 50, right: 50, display: "flex", justifyContent: "space-between", opacity: titleOpacity }}>
+        <div style={{ color: gray, fontSize: 22, fontFamily: fontMono, letterSpacing: 3 }}>
+          INSTAGRAM AGENT SKILL
         </div>
-
-        {/* ===== صحنه ۲: نمودار رشد (۱۹۲۰ تا ۳۸۴۰) ===== */}
-        <div style={{ position: "absolute", left: 1920, top: 0, width: 1920, height: 1080 }}>
-          <div style={{ position: "absolute", top: 180, left: 0, right: 0, textAlign: "center" }}>
-            <div style={{ fontSize: 72, fontWeight: "bold", color: textDark }}>Watch it grow</div>
-          </div>
-          <div style={{ position: "absolute", top: 350, left: 600, display: "flex", flexDirection: "column", gap: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Day 1</span>
-              <div style={{ width: bar1, height: 30, backgroundColor: purple, borderRadius: 15, boxShadow: `0 4px 15px ${purple}60` }} />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Month 1</span>
-              <div style={{ width: bar2, height: 30, backgroundColor: cyan, borderRadius: 15, boxShadow: `0 4px 15px ${cyan}60` }} />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Month 6</span>
-              <div style={{ width: bar3, height: 30, backgroundColor: pink, borderRadius: 15, boxShadow: `0 4px 15px ${pink}60` }} />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <span style={{ color: textDark, fontSize: 32, width: 140, textAlign: "right" }}>Year 1</span>
-              <div style={{ width: bar4, height: 30, backgroundColor: orange, borderRadius: 15, boxShadow: `0 4px 15px ${orange}60` }} />
-            </div>
-          </div>
+        <div style={{ color: gray, fontSize: 22, fontFamily: fontMono, letterSpacing: 3 }}>
+          07 / HOOKSCORE.PY
         </div>
+      </div>
 
-        {/* ===== صحنه ۳: مغز + خط (۳۸۴۰ تا ۵۷۶۰) ===== */}
-        <div style={{ position: "absolute", left: 3840, top: 0, width: 1920, height: 1080 }}>
-          <div style={{ position: "absolute", left: 400, top: 530, width: 600 * lineProgress, height: 5, background: `linear-gradient(to right, ${cyan}, ${purple})`, borderRadius: 3, boxShadow: `0 0 20px ${cyan}` }} />
-          <div style={{ position: "absolute", left: 380, top: 520, width: 25, height: 25, borderRadius: "50%", backgroundColor: cyan, opacity: lineProgress > 0 ? 1 : 0, boxShadow: `0 0 20px ${cyan}` }} />
-          <div style={{ position: "absolute", left: 1000, top: 400, transform: `scale(${brainScale})` }}>
-            <BrainIcon size={240} color={purple} />
-          </div>
-          <div style={{ position: "absolute", bottom: 100, left: 0, right: 0, textAlign: "center" }}>
-            <div style={{ fontSize: 64, fontWeight: "bold", color: textDark }}>Train your mind</div>
-          </div>
+      {/* ===== خط جداکننده بالا ===== */}
+      <div style={{ position: "absolute", top: 80, left: 50, right: 50, height: 1, backgroundColor: lightGray, opacity: titleOpacity }} />
+
+      {/* ===== عنوان: نمره‌ی Hook ===== */}
+      <div style={{ position: "absolute", top: 130, right: 80, opacity: titleOpacity }}>
+        <div style={{ color: white, fontSize: 60, fontWeight: "bold", fontFamily: fontSans }}>
+          نمره‌ی Hook
         </div>
+      </div>
 
-        {/* ===== صحنه ۴: جام (۵۷۶۰ تا ۷۶۸۰) ===== */}
-        <div style={{ position: "absolute", left: 5760, top: 0, width: 1920, height: 1080 }}>
-          <div style={{ position: "absolute", top: 350, left: 760, transform: `scale(${trophyScale}) rotate(${trophyRotate}deg)` }}>
-            <TrophyIcon size={300} color={orange} />
-          </div>
-          <div style={{ position: "absolute", bottom: 150, left: 0, right: 0, textAlign: "center" }}>
-            <div style={{ fontSize: 72, fontWeight: "bold", color: textDark }}>Your journey starts now</div>
-          </div>
+      {/* ===== عدد بزرگ ===== */}
+      <div style={{ position: "absolute", top: 250, left: 60, display: "flex", alignItems: "flex-start", gap: 20, opacity: scoreOpacity }}>
+        <div style={{ color: white, fontSize: 260, fontWeight: "bold", fontFamily: fontMono, lineHeight: 1, letterSpacing: -10 }}>
+          {scoreValue}
         </div>
+        <div style={{ color: white, fontSize: 260, fontWeight: "bold", fontFamily: fontMono, lineHeight: 1, letterSpacing: -10 }}>
+          .6
+        </div>
+      </div>
 
+      {/* ===== برچسب STRONG ===== */}
+      <div style={{ position: "absolute", top: 320, right: 100, display: "flex", alignItems: "center", gap: 15, opacity: strongOpacity }}>
+        <div style={{ width: 15, height: 15, borderRadius: "50%", backgroundColor: orange, boxShadow: `0 0 15px ${orange}` }} />
+        <div style={{ color: gray, fontSize: 32, fontFamily: fontMono, letterSpacing: 3 }}>STRONG</div>
+      </div>
+
+      {/* ===== آیکون‌های سمت چپ ===== */}
+      <div style={{ position: "absolute", left: 50, top: 550, display: "flex", flexDirection: "column", gap: 50, opacity: iconsOpacity }}>
+        {/* لایک */}
+        <div style={{ textAlign: "center" }}>
+          <svg width={50} height={50} viewBox="0 0 24 24" fill="none">
+            <path d="M7 22V12L12 2L14 4V10H20C21.1 10 22 10.9 22 12L20 20C19.8 21.1 19 22 18 22H7Z" stroke={white} strokeWidth={2} />
+          </svg>
+          <div style={{ color: white, fontSize: 24, fontFamily: fontMono, marginTop: 5 }}>86</div>
+        </div>
+        {/* کامنت */}
+        <div style={{ textAlign: "center" }}>
+          <svg width={50} height={50} viewBox="0 0 24 24" fill="none">
+            <path d="M21 15C21 16.1 20.1 17 19 17H7L3 21V5C3 3.9 3.9 3 5 3H19C20.1 3 21 3.9 21 5V15Z" stroke={white} strokeWidth={2} />
+          </svg>
+          <div style={{ color: white, fontSize: 24, fontFamily: fontMono, marginTop: 5 }}>13</div>
+        </div>
+        {/* سیو */}
+        <div style={{ textAlign: "center" }}>
+          <svg width={50} height={50} viewBox="0 0 24 24" fill="none">
+            <path d="M19 21L12 16L5 21V5C5 3.9 5.9 3 7 3H17C18.1 3 19 3.9 19 5V21Z" stroke={white} strokeWidth={2} />
+          </svg>
+          <div style={{ color: white, fontSize: 24, fontFamily: fontMono, marginTop: 5 }}>118</div>
+        </div>
+      </div>
+
+      {/* ===== نمودار خطی ===== */}
+      <LineChart frame={frame} />
+
+      {/* ===== متن پایین ===== */}
+      <div style={{ position: "absolute", bottom: 60, left: 0, right: 0, textAlign: "center", opacity: bottomTextOpacity }}>
+        <div style={{ color: white, fontSize: 48, fontWeight: "bold", fontFamily: fontSans }}>
+          از ضبط بهش نمره می‌ده.
+        </div>
       </div>
     </AbsoluteFill>
   );
