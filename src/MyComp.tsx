@@ -1,15 +1,14 @@
 import {
   AbsoluteFill,
   interpolate,
+  interpolateColors,
   spring,
   useCurrentFrame,
   useVideoConfig,
   Easing,
 } from "remotion";
 
-// 🎨 پالت رنگ روشن
-const bgLight1 = "#fef3c7";
-const bgLight2 = "#fdf2f8";
+// 🎨 رنگ‌های ثابت
 const purple = "#9333ea";
 const cyan = "#0891b2";
 const pink = "#ec4899";
@@ -65,37 +64,47 @@ const TrophyIcon = ({ size = 180, color = orange, rotation = 0 }: { size?: numbe
   </svg>
 );
 
-/* ========== کامپوننت اصلی — نسخه سریع ========== */
+/* ========== کامپوننت اصلی ========== */
 export const MyComp = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // ===== زمان‌بندی سریع =====
-  // 0-30: هدف ظاهر می‌شه (سریع)
-  // 30-90: فلش حرکت می‌کنه (سریع)
-  // 90-110: برخورد + انفجار
-  // 110-240: نمودار رشد (سریع)
-  // 240-300: خط اتصال + مغز
-  // 300-420: جام + پایان
+  // ===== پس‌زمینه متغیر نرم =====
+  // صحنه ۱ (۰-۱۵۰): کرم روشن
+  // صحنه ۲ (۱۵۰-۳۰۰): آبی روشن
+  // صحنه ۳ (۳۰۰-۴۵۰): بنفش روشن
+  // صحنه ۴ (۴۵۰-۶۰۰): نارنجی روشن
 
-  // ۱. هدف (سریع)
+  const bgColor = interpolateColors(
+    frame,
+    [0, 120, 150, 270, 300, 420, 450, 600],
+    [
+      "#fef3c7",  // کرم
+      "#fef3c7",  // کرم (تا آخر صحنه ۱)
+      "#dbeafe",  // آبی روشن (شروع صحنه ۲)
+      "#dbeafe",  // آبی روشن (تا آخر صحنه ۲)
+      "#ede9fe",  // بنفش روشن (شروع صحنه ۳)
+      "#ede9fe",  // بنفش روشن (تا آخر صحنه ۳)
+      "#ffedd5",  // نارنجی روشن (شروع صحنه ۴)
+      "#ffedd5",  // نارنجی روشن (تا آخر)
+    ]
+  );
+
+  // ===== انیمیشن‌ها =====
   const targetScale = spring({ frame, fps, config: { damping: 10, stiffness: 200 } });
   const targetOpacity = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: "clamp" });
   const targetPulse = 1 + 0.05 * Math.sin(frame * 0.2);
 
-  // ۲. فلش (سریع)
   const arrowProgress = interpolate(frame, [30, 90], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.cubic) });
   const arrowX = interpolate(arrowProgress, [0, 1], [0, 780]);
   const arrowOpacity = interpolate(frame, [25, 35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const arrowRotate = interpolate(arrowProgress, [0, 1], [0, -10]);
   const arrowFadeOut = interpolate(frame, [90, 100], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  // ۳. انفجار ذرات (سریع)
   const burstFrame = Math.max(0, frame - 90);
   const burstActive = frame >= 90 && frame < 150;
   const burstOpacity = interpolate(frame, [90, 95, 140, 150], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  // ۴. نمودار رشد (سریع)
   const growthScale = spring({ frame: frame - 110, fps, config: { damping: 10, stiffness: 200 } });
   const growthOpacity = interpolate(frame, [110, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const bars = [
@@ -105,24 +114,22 @@ export const MyComp = () => {
     { label: "Year 1", width: 520, delay: 180, color: orange },
   ];
 
-  // ۵. خط اتصال به مغز (سریع)
   const lineProgress = interpolate(frame, [240, 260], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   const brainScale = spring({ frame: frame - 260, fps, config: { damping: 10, stiffness: 200 } });
   const brainOpacity = interpolate(frame, [260, 270], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  // ۶. جام (سریع)
   const trophyScale = spring({ frame: frame - 300, fps, config: { damping: 10, stiffness: 180 } });
   const trophyOpacity = interpolate(frame, [300, 310], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const trophyRotate = Math.sin(frame * 0.15) * 12;
 
-  // متن‌های کوتاه (سریع)
   const text1Opacity = interpolate(frame, [10, 20, 80, 90], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const text2Opacity = interpolate(frame, [110, 120, 230, 240], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const text3Opacity = interpolate(frame, [300, 310, 480, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: bgLight1, direction: "ltr", fontFamily }}>
-      <AbsoluteFill style={{ background: `radial-gradient(circle at 30% 20%, ${bgLight1} 0%, ${bgLight2} 70%)` }} />
+    <AbsoluteFill style={{ backgroundColor: bgColor, direction: "ltr", fontFamily }}>
+      {/* گرادیانت ملایم روی پس‌زمینه */}
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 30% 20%, transparent 0%, ${bgColor} 70%)`, opacity: 0.5 }} />
 
       {/* ===== ۱. هدف ===== */}
       <div style={{ position: "absolute", left: 700, top: 400, transform: `scale(${targetScale * targetPulse})`, opacity: targetOpacity }}>
